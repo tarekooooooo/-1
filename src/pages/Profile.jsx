@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getCurrentUser, logout } from '../lib/api.js';
 
 export default function Profile() {
   const user = getCurrentUser();
+  const navigate = useNavigate();
   if (!user) {
     return (
       <div className="space-y-4">
@@ -29,7 +30,7 @@ export default function Profile() {
           <Link to="/admin" className="rounded-xl border border-slate-700 px-4 py-2">لوحة التحكم</Link>
         )}
         <button
-          onClick={() => { logout(); window.location.href = '/'; }}
+          onClick={() => { logout(); navigate('/'); }}
           className="rounded-xl bg-red-500/20 px-4 py-2 text-red-400"
         >
           تسجيل الخروج

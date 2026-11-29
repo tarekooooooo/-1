@@ -60,8 +60,12 @@ function Header() {
 }
 
 export default function App() {
+  // On GitHub Pages the app is served under /-1/, so routes must be
+  // resolved under that base. In local dev BASE_URL is "/" and the
+  // basename falls back to "/".
+  const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <div dir="rtl" className="min-h-screen bg-slate-950 text-white">
         <Header />
         <main className="mx-auto max-w-6xl px-4 pb-24 pt-4">

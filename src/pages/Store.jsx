@@ -1,114 +1,108 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { categories, games, priceFrom } from '../lib/catalog';
-import GameCard from '../components/GameCard';
-import Reveal from '../components/Reveal';
-
-const sorts = [
-  { id: 'featured', label: 'الأكثر رواجاً' },
-  { id: 'price-asc', label: 'السعر: من الأقل' },
-  { id: 'price-desc', label: 'السعر: من الأعلى' },
-  { id: 'name', label: 'الاسم أبجدياً' },
-];
+import { categories, products } from '../lib/catalog';
+import ProductCard from '../components/home/ProductCard';
+import Icon from '../components/ui/Icon';
 
 export default function Store() {
   const [params, setParams] = useSearchParams();
-  const active = params.get('category') || 'all';
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('featured');
+  const cat = params.get('cat') || 'all';
+  const platform = params.get('platform') || '';
+  const q = params.get('q') || '';
+  const offers = params.get('filter') === 'offers';
+
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (!value || value === 'all') next.delete(key);
+    else next.set(key, value);
+    if (key === 'cat') next.delete('platform');
+    setParams(next, { replace: true });
+  };
 
   const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    const list = games.filter((game) => {
-      const matchesCategory = active === 'all' || game.category === active;
-      const matchesQuery =
-        !term ||
-        game.title.toLowerCase().includes(term) ||
-        game.titleEn.toLowerCase().includes(term);
-      return matchesCategory && matchesQuery;
-    });
-
-    if (sort === 'price-asc') return [...list].sort((a, b) => priceFrom(a) - priceFrom(b));
-    if (sort === 'price-desc') return [...list].sort((a, b) => priceFrom(b) - priceFrom(a));
-    if (sort === 'name') return [...list].sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+    let list = products;
+    if (cat !== 'all') list = list.filter((p) => p.category === cat);
+    if (platform) list = list.filter((p) => p.platform === platform);
+    if (offers) list = list.filter((p) => p.badge === 'الأكثر مبيعاً' || p.packages.some((x) => x.popular));
+    if (q.trim()) {
+      const needle = q.trim().toLowerCase();
+      list = list.filter((p) => `${p.title} ${p.titleEn}`.toLowerCase().includes(needle));
+    }
     return list;
-  }, [active, query, sort]);
+  }, [cat, platform, q, offers]);
+
+  const activePlatform = platform
+    ? products.find((p) => p.platform === platform)?.title
+    : '';
 
   return (
-    <div className="pt-[76px]">
-      <section className="border-b border-basalt/10 bg-sand">
-        <div className="container-x py-14 md:py-20">
-          <p className="eyebrow">المتجر</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold md:text-6xl">كل ما تحتاجه</h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-basalt/60">
-            ألعاب، بطاقات رقمية واشتراكات — مختارة بعناية، بأسعار واضحة وتسليم فوري.
-          </p>
+    <div className="container-x space-y-6 py-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">SOLO Store</p>
+          <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">
+            {offers ? 'العروض المميزة' : activePlatform ? `منتجات ${activePlatform}` : 'كل المنتجات'}
+          </h1>
+          <p className="mt-1 text-xs text-muted">{filtered.length} منتج متاح · تسليم فوري بعد الدفع</p>
         </div>
-      </section>
-
-      <div className="container-x py-10">
-        <div className="flex flex-col gap-5 border-b border-basalt/10 pb-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="hide-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => setParams(category.id === 'all' ? {} : { category: category.id })}
-                className={`shrink-0 border px-5 py-2.5 text-xs font-bold tracking-wide transition-colors duration-300 ${
-                  active === category.id
-                    ? 'border-basalt bg-basalt text-alabaster'
-                    : 'border-basalt/15 text-basalt/65 hover:border-basalt/40'
-                }`}
-              >
-                {category.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="ابحث عن لعبة أو بطاقة…"
-              className="field sm:w-64"
-              aria-label="بحث"
-            />
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-              className="field sm:w-48"
-              aria-label="ترتيب"
-            >
-              {sorts.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-8 flex items-center justify-between text-xs text-basalt/45">
-          <span>{filtered.length} منتج</span>
-          <span>الأسعار تشمل كل الرسوم</span>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="py-24 text-center">
-            <p className="font-display text-2xl">لا نتائج مطابقة</p>
-            <p className="mt-2 text-sm text-basalt/55">جرّب كلمة أخرى أو اختر قسماً مختلفاً.</p>
-          </div>
-        ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {filtered.map((game, index) => (
-              <Reveal key={game.slug} delay={index * 40}>
-                <GameCard game={game} />
-              </Reveal>
-            ))}
-          </div>
+        {q && (
+          <span className="chip chip-active">
+            نتائج البحث: {q}
+            <button type="button" onClick={() => setParam('q', '')} aria-label="مسح البحث">
+              <Icon name="close" size={13} />
+            </button>
+          </span>
         )}
+      </header>
+
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {categories.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            onClick={() => setParam('cat', category.id)}
+            className={`chip shrink-0 ${cat === category.id && !platform ? 'chip-active' : ''}`}
+          >
+            <Icon name={category.icon} size={14} />
+            {category.label}
+          </button>
+        ))}
+        <span className="mx-1 w-px shrink-0 bg-line/70" />
+        {[
+          { id: 'steam', label: 'ستيم' },
+          { id: 'playstation', label: 'بلايستيشن' },
+          { id: 'xbox', label: 'إكس بوكس' },
+          { id: 'google-play', label: 'جوجل بلاي' },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setParam('platform', platform === item.id ? '' : item.id)}
+            className={`chip shrink-0 ${platform === item.id ? 'chip-active' : ''}`}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
+
+      {filtered.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-panel2 text-muted">
+            <Icon name="search" size={26} />
+          </span>
+          <p className="text-sm font-bold">لا توجد منتجات مطابقة</p>
+          <p className="text-xs text-muted">جرّب فئة أخرى أو ابحث باسم اللعبة.</p>
+          <button type="button" onClick={() => setParams({}, { replace: true })} className="btn-ghost mt-2">
+            إعادة ضبط الفلاتر
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filtered.map((product) => (
+            <ProductCard key={product.slug} product={product} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

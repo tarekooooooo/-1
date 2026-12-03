@@ -4,25 +4,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        alabaster: '#FDFBFA',
-        basalt: '#121212',
-        gold: '#A68A64',
-        sand: '#F4F0EB',
-        clay: '#8C7A63',
+        base: 'rgb(var(--base) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        panel2: 'rgb(var(--panel-2) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        brand: {
+          DEFAULT: '#2f7bff',
+          cyan: '#22d3ee',
+          violet: '#8b5cf6',
+          green: '#10b981',
+          gold: '#f5c451',
+          red: '#ef4444',
+        },
       },
       fontFamily: {
         sans: ['Tajawal', 'system-ui', 'sans-serif'],
-        display: ['Sora', 'Tajawal', 'sans-serif'],
-      },
-      letterSpacing: {
-        widest2: '0.35em',
+        display: ['Sora', 'Tajawal', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        plinth: '0 40px 80px -40px rgba(18,18,18,0.45), 0 18px 30px -24px rgba(18,18,18,0.25)',
-        soft: '0 24px 60px -36px rgba(18,18,18,0.35)',
+        glow: '0 18px 50px -18px rgba(47, 123, 255, 0.65)',
+        'glow-violet': '0 18px 50px -18px rgba(139, 92, 246, 0.65)',
+        panel: '0 24px 60px -32px rgba(0, 0, 0, 0.85)',
       },
-      transitionTimingFunction: {
-        silk: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      borderRadius: {
+        '2xl': '1rem',
+        '3xl': '1.35rem',
       },
     },
   },

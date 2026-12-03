@@ -1,87 +1,96 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { faqs } from '../lib/catalog';
+import { useApp } from '../lib/store';
+import Icon from '../components/ui/Icon';
 
-const faqs = [
-  {
-    q: 'كم يستغرق وصول الطلب؟',
-    a: 'معظم الطلبات تُنفَّذ خلال 60 ثانية. في أوقات الذروة قد يستغرق الشحن حتى 10 دقائق، وستصلك رسالة عند اكتماله.',
-  },
-  {
-    q: 'هل أحتاج إلى كلمة مرور حسابي؟',
-    a: 'لا. لشحن الألعاب نحتاج فقط آي دي اللاعب والمنطقة. للبطاقات الرقمية نحتاج بريدك الإلكتروني لاستلام الكود.',
-  },
-  {
-    q: 'ماذا لو أدخلت آي دي خاطئاً؟',
-    a: 'تواصل معنا فوراً قبل تنفيذ الطلب. بعد الشحن لا يمكن التراجع، لذلك راجع الآي دي جيداً قبل الدفع.',
-  },
-  {
-    q: 'ما طرق الدفع المتاحة؟',
-    a: 'البطاقات المصرفية (Visa / Mastercard)، التحويل البنكي المحلي داخل ليبيا، والعملات الرقمية (USDT / BTC).',
-  },
-  {
-    q: 'هل الأسعار تشمل الرسوم؟',
-    a: 'نعم. السعر المعروض هو السعر النهائي بالعملة التي تختارها، بلا رسوم مخفية.',
-  },
+const channels = [
+  { title: 'الدردشة المباشرة', sub: 'متاحة 24/7', icon: 'headset', color: '#2f7bff' },
+  { title: 'البريد الإلكتروني', sub: 'support@solo.store', icon: 'mail', color: '#8b5cf6' },
+  { title: 'واتساب', sub: '+218 91 000 0000', icon: 'phone', color: '#10b981' },
 ];
 
 export default function Support() {
-  return (
-    <div className="pt-[76px]">
-      <section className="border-b border-basalt/10 bg-sand">
-        <div className="container-x py-14 md:py-20">
-          <p className="eyebrow">الدعم</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold md:text-6xl">نحن هنا للمساعدة</h1>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-basalt/60">
-            إجابات سريعة على أكثر الأسئلة شيوعاً، وقناة تواصل مباشرة مع الفريق.
-          </p>
-        </div>
-      </section>
+  const { toast } = useApp();
+  const [open, setOpen] = useState(0);
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
 
-      <div className="container-x grid gap-12 py-14 lg:grid-cols-[1.4fr_1fr]">
-        <section>
-          <h2 className="font-display text-2xl font-semibold">الأسئلة الشائعة</h2>
-          <div className="mt-6 divide-y divide-basalt/10 border-y border-basalt/10">
-            {faqs.map((faq) => (
-              <details key={faq.q} className="group py-4">
-                <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold">
-                  {faq.q}
-                  <span className="text-gold transition-transform duration-300 group-open:rotate-45">+</span>
-                </summary>
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-basalt/60">{faq.a}</p>
-              </details>
+  const submit = (event) => {
+    event.preventDefault();
+    toast('تم إرسال رسالتك، سنعود إليك خلال 24 ساعة', 'success');
+    setForm({ name: '', email: '', message: '' });
+  };
+
+  return (
+    <div className="container-x space-y-6 py-6">
+      <header>
+        <p className="eyebrow">Support</p>
+        <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">المساعدة والدعم</h1>
+        <p className="mt-1 text-xs text-muted">نحن هنا لمساعدتك في أي وقت — اختر القناة الأنسب لك.</p>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {channels.map((channel) => (
+          <div key={channel.title} className="card flex items-center gap-3 p-4">
+            <span className="grid h-11 w-11 place-items-center rounded-xl" style={{ backgroundColor: `${channel.color}22`, color: channel.color }}>
+              <Icon name={channel.icon} size={20} />
+            </span>
+            <div>
+              <p className="text-sm font-bold">{channel.title}</p>
+              <p className="text-[0.65rem] text-muted">{channel.sub}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+        <section className="card p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold">
+            <Icon name="info" size={17} className="text-brand-cyan" /> الأسئلة الشائعة
+          </h2>
+          <div className="mt-3 divide-y divide-line/60">
+            {faqs.map((faq, index) => (
+              <div key={faq.q} className="py-2">
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === index ? -1 : index)}
+                  className="flex w-full items-center justify-between gap-3 py-1 text-start"
+                >
+                  <span className="text-xs font-bold">{faq.q}</span>
+                  <Icon name="chevron-down" size={16} className={`shrink-0 text-muted transition ${open === index ? 'rotate-180' : ''}`} />
+                </button>
+                {open === index && <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">{faq.a}</p>}
+              </div>
             ))}
           </div>
         </section>
 
-        <aside className="h-fit border border-basalt/10 bg-sand p-7">
-          <p className="eyebrow">قنوات التواصل</p>
-          <h2 className="mt-2 font-display text-xl font-semibold">تحدث مع فريقنا</h2>
-          <div className="mt-5 space-y-3 text-sm">
-            <a
-              href="mailto:luca@solo.store"
-              className="flex items-center justify-between border border-basalt/15 px-4 py-3 transition-colors hover:border-gold"
-            >
-              <span>البريد الإلكتروني</span>
-              <span className="text-basalt/50">luca@solo.store</span>
-            </a>
-            <a
-              href="https://wa.me/218910000000"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between border border-basalt/15 px-4 py-3 transition-colors hover:border-gold"
-            >
-              <span>واتساب</span>
-              <span className="text-basalt/50">رد خلال دقائق</span>
-            </a>
-          </div>
-
-          <div className="mt-6 bg-sand p-6">
-            <p className="text-xs font-bold tracking-widest text-basalt/50">ساعات العمل</p>
-            <p className="mt-2 text-sm text-basalt/70">كل يوم · 9:00 صباحاً — 2:00 بعد منتصف الليل</p>
-            <p className="mt-4 text-xs leading-relaxed text-basalt/45">
-              الطلبات تُنفَّذ آلياً على مدار الساعة، لكن الرد البشري متاح خلال ساعات العمل.
-            </p>
-          </div>
-        </aside>
+        <section className="card p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold">
+            <Icon name="mail" size={17} className="text-brand-violet" /> أرسل رسالة
+          </h2>
+          <form onSubmit={submit} className="mt-3 space-y-3">
+            <label className="block">
+              <span className="label">الاسم</span>
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="input" placeholder="اسمك" />
+            </label>
+            <label className="block">
+              <span className="label">البريد الإلكتروني</span>
+              <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required className="input" placeholder="name@email.com" />
+            </label>
+            <label className="block">
+              <span className="label">رسالتك</span>
+              <textarea
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                required
+                rows={4}
+                className="input resize-none"
+                placeholder="كيف يمكننا مساعدتك؟"
+              />
+            </label>
+            <button type="submit" className="btn-primary w-full">إرسال</button>
+          </form>
+        </section>
       </div>
     </div>
   );

@@ -1,228 +1,163 @@
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { games, getGame } from '../lib/catalog';
-import { useCart } from '../lib/cart';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { getProduct, products } from '../lib/catalog';
+import { useApp } from '../lib/store';
 import { format } from '../lib/currency';
-import GameCard from '../components/GameCard';
-import Reveal from '../components/Reveal';
-
-const regions = ['الشرق الأوسط', 'آسيا', 'أوروبا', 'أمريكا الشمالية', 'عالمي'];
+import ProductCard from '../components/home/ProductCard';
+import Icon from '../components/ui/Icon';
 
 export default function ProductDetail() {
   const { slug } = useParams();
-  const [params] = useSearchParams();
-  const game = getGame(slug);
-  const { add, currency } = useCart();
-
-  const requested = params.get('pkg');
-  const initialId =
-    requested && game?.packages.some((item) => item.id === requested)
-      ? requested
-      : game?.packages[0]?.id;
-
-  const [selectedId, setSelectedId] = useState(initialId);
+  const product = getProduct(slug);
+  const { add, closeCart, currency } = useApp();
+  const navigate = useNavigate();
+  const [pkgId, setPkgId] = useState(
+    product ? (product.packages.find((p) => p.popular) || product.packages[0]).id : '',
+  );
   const [account, setAccount] = useState('');
-  const [region, setRegion] = useState(regions[0]);
   const [qty, setQty] = useState(1);
-  const [error, setError] = useState('');
 
-  if (!game) {
+  if (!product) {
     return (
-      <div className="container-x pt-[140px] pb-24 text-center">
-        <p className="eyebrow">غير موجود</p>
-        <h1 className="mt-3 font-display text-3xl">هذا المنتج غير متوفر</h1>
-        <Link to="/store" className="btn-gold mt-8">
-          العودة إلى المتجر
-        </Link>
+      <div className="container-x flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
+        <p className="text-sm font-bold">المنتج غير موجود</p>
+        <Link to="/store" className="btn-primary">العودة للمتجر</Link>
       </div>
     );
   }
 
-  const selected = game.packages.find((item) => item.id === selectedId) || game.packages[0];
-  const isGame = game.category === 'games';
-  const related = games.filter((item) => item.slug !== game.slug).slice(0, 3);
+  const pkg = product.packages.find((p) => p.id === pkgId) || product.packages[0];
 
-  const submit = (event) => {
-    event.preventDefault();
-    const value = account.trim();
-    if (!value) {
-      setError(isGame ? 'أدخل آي دي اللاعب للمتابعة.' : 'أدخل بريدك الإلكتروني للاستلام.');
-      return;
-    }
-    if (!isGame && !value.includes('@')) {
-      setError('أدخل بريداً إلكترونياً صالحاً.');
-      return;
-    }
-    setError('');
-    add({
-      gameSlug: game.slug,
-      gameTitle: game.title,
-      packageId: selected.id,
-      packageLabel: selected.label,
-      price: selected.price,
-      qty,
-      account: value,
-      region: isGame ? region : '',
-      image: game.image,
-    });
+  const entry = {
+    gameSlug: product.slug,
+    gameTitle: product.title,
+    packageId: pkg.id,
+    packageLabel: pkg.label,
+    price: pkg.price,
+    image: product.image,
+    account: account.trim(),
+    qty,
   };
 
-  return (
-    <div className="pt-[76px]">
-      <div className="container-x pt-8 text-xs text-basalt/45">
-        <Link to="/" className="hover:text-basalt">الرئيسية</Link>
-        <span className="mx-2">/</span>
-        <Link to="/store" className="hover:text-basalt">المتجر</Link>
-        <span className="mx-2">/</span>
-        <span className="text-basalt/70">{game.title}</span>
-      </div>
+  const addToCart = () => add(entry);
+  const buyNow = () => {
+    add(entry);
+    closeCart();
+    navigate('/checkout');
+  };
 
-      <div className="container-x grid gap-12 py-10 lg:grid-cols-2 lg:gap-16 lg:py-16">
-        <div className="order-1 lg:sticky lg:top-[100px] lg:self-start">
-          <div className="relative overflow-hidden bg-sand shadow-plinth">
-            <img src={game.image} alt={game.title} className="aspect-[4/5] w-full object-cover" />
-            <span className="absolute right-4 top-4 bg-alabaster/90 px-3 py-1 text-[0.6rem] font-bold tracking-widest text-basalt">
-              {game.titleEn}
-            </span>
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {[
-              ['تسليم فوري', 'خلال دقيقة'],
-              ['دفع آمن', 'مشفّر'],
-              ['دعم 24/7', 'بالعربية'],
-            ].map(([title, sub]) => (
-              <div key={title} className="border border-basalt/10 p-3 text-center">
-                <p className="text-xs font-semibold">{title}</p>
-                <p className="mt-1 text-[0.65rem] text-basalt/45">{sub}</p>
-              </div>
-            ))}
+  const related = products.filter((p) => p.slug !== product.slug).slice(0, 4);
+
+  return (
+    <div className="container-x space-y-8 py-6">
+      <nav className="flex items-center gap-1.5 text-[0.68rem] text-muted">
+        <Link to="/" className="hover:text-ink">الرئيسية</Link>
+        <Icon name="chevron-left" size={12} />
+        <Link to="/store" className="hover:text-ink">المتجر</Link>
+        <Icon name="chevron-left" size={12} />
+        <span className="text-ink">{product.title}</span>
+      </nav>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="card relative overflow-hidden">
+          <img src={product.image} alt={product.title} className="h-64 w-full object-cover sm:h-80 lg:h-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-panel/90 via-transparent to-transparent" />
+          <span className="badge absolute end-4 top-4 bg-brand-red/90 text-white">{product.badge}</span>
+          <div className="absolute inset-x-5 bottom-4 flex items-center gap-3 text-[0.7rem] font-semibold text-muted">
+            <span className="flex items-center gap-1"><Icon name="zap" size={14} className="text-brand-cyan" /> تسليم فوري</span>
+            <span className="flex items-center gap-1"><Icon name="shield" size={14} className="text-brand-green" /> دفع آمن</span>
+            <span className="flex items-center gap-1"><Icon name="headset" size={14} className="text-brand-violet" /> دعم 24/7</span>
           </div>
         </div>
 
-        <div>
-          <p className="eyebrow">{game.tag}</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold md:text-5xl">{game.title}</h1>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-basalt/60">{game.tagline}</p>
+        <div className="space-y-5">
+          <div>
+            <p className="eyebrow">{product.titleEn}</p>
+            <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{product.title}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-[0.7rem] text-muted">
+              <span className="flex items-center gap-1 text-brand-gold">
+                <Icon name="star" size={14} filled /> {product.rating}
+              </span>
+              <span>{product.sales} عملية شراء</span>
+              <span className="text-brand-cyan">متوفر الآن</span>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted">{product.tagline}</p>
+          </div>
 
-          <form onSubmit={submit} className="mt-8">
-            <p className="text-xs font-bold tracking-widest text-basalt/50">اختر الباقة</p>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {game.packages.map((pkg) => (
+          <div>
+            <p className="label">اختر الباقة</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {product.packages.map((option) => (
                 <button
-                  key={pkg.id}
+                  key={option.id}
                   type="button"
-                  onClick={() => setSelectedId(pkg.id)}
-                  className={`relative border p-4 text-right transition-all duration-300 ${
-                    selected.id === pkg.id
-                      ? 'border-basalt bg-basalt text-alabaster'
-                      : 'border-basalt/15 hover:border-basalt/45'
+                  onClick={() => setPkgId(option.id)}
+                  className={`relative rounded-xl border p-3 text-start transition ${
+                    pkgId === option.id
+                      ? 'border-brand bg-brand/15 shadow-glow'
+                      : 'border-line/80 bg-panel2/50 hover:border-brand/40'
                   }`}
                 >
-                  <span className="block font-display text-sm font-semibold">{pkg.label}</span>
-                  <span
-                    className={`mt-1 block text-xs ${
-                      selected.id === pkg.id ? 'text-gold' : 'text-basalt/55'
-                    }`}
-                  >
-                    {format(pkg.price, currency)}
-                  </span>
-                  {pkg.popular && (
-                    <span className="absolute left-2 top-2 text-[0.55rem] font-bold tracking-wider text-gold">
-                      شائع
-                    </span>
+                  {option.popular && (
+                    <span className="absolute -top-2 end-2 rounded-full bg-brand px-1.5 py-0.5 text-[0.5rem] font-bold text-white">الأكثر طلباً</span>
                   )}
+                  <span className="block text-xs font-bold">{option.label}</span>
+                  <span className="mt-1 block text-[0.7rem] font-extrabold text-brand-cyan">
+                    {format(option.price, currency)}
+                  </span>
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-bold tracking-widest text-basalt/50">
-                  {isGame ? 'آي دي اللاعب' : 'بريد الاستلام'}
-                </span>
-                <input
-                  value={account}
-                  onChange={(event) => setAccount(event.target.value)}
-                  placeholder={isGame ? 'مثال: 5123456789' : 'name@email.com'}
-                  className="field mt-2"
-                  inputMode={isGame ? 'numeric' : 'email'}
-                />
-              </label>
-
-              {isGame ? (
-                <label className="block">
-                  <span className="text-xs font-bold tracking-widest text-basalt/50">المنطقة / السيرفر</span>
-                  <select
-                    value={region}
-                    onChange={(event) => setRegion(event.target.value)}
-                    className="field mt-2"
-                  >
-                    {regions.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <div className="block">
-                  <span className="text-xs font-bold tracking-widest text-basalt/50">الكمية</span>
-                  <div className="mt-2 flex items-center border border-basalt/15">
-                    <button
-                      type="button"
-                      onClick={() => setQty((value) => Math.max(1, value - 1))}
-                      className="h-12 w-12 text-basalt/60 hover:text-gold"
-                      aria-label="تقليل"
-                    >
-                      −
-                    </button>
-                    <span key={qty} className="animate-digit flex-1 text-center text-sm">{qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => setQty((value) => Math.min(value + 1, 10))}
-                      className="h-8 w-8 text-basalt/70"
-                      aria-label="زيادة"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {error && <p className="mt-3 text-xs font-semibold text-red-700">{error}</p>}
-
-            <div className="mt-7 flex items-end justify-between border-t border-basalt/10 pt-5">
-              <div>
-                <p className="text-[0.7rem] tracking-wider text-basalt/45">الإجمالي</p>
-                <p className="font-display text-2xl font-semibold">
-                  {format(selected.price * qty, currency)}
-                </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="label">آي دي الحساب / البريد</span>
+              <input
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+                placeholder="أدخل آي دي اللاعب"
+                className="input"
+              />
+            </label>
+            <div>
+              <span className="label">الكمية</span>
+              <div className="flex h-[42px] items-center justify-between rounded-xl border border-line/80 bg-panel2/70 px-3">
+                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="text-muted hover:text-ink">
+                  <Icon name="minus" size={15} />
+                </button>
+                <span className="text-sm font-bold">{qty}</span>
+                <button type="button" onClick={() => setQty((q) => Math.min(10, q + 1))} className="text-muted hover:text-ink">
+                  <Icon name="plus" size={15} />
+                </button>
               </div>
-              <button type="submit" className="btn-gold">
-                أضف إلى السلة
+            </div>
+          </div>
+
+          <div className="card-soft flex items-center justify-between p-3">
+            <div>
+              <p className="text-[0.62rem] text-muted">الإجمالي</p>
+              <p className="font-display text-xl font-extrabold text-brand-cyan">
+                {format(pkg.price * qty, currency)}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={addToCart} className="btn-ghost">
+                <Icon name="cart" size={16} /> أضف للسلة
+              </button>
+              <button type="button" onClick={buyNow} className="btn-primary">
+                شراء الآن
               </button>
             </div>
-          </form>
-
-          <div className="mt-8 space-y-3 border-t border-basalt/10 pt-6 text-xs text-basalt/50">
-            <p>• الشحن يتم على الحساب الذي تدخله أعلاه — لا حاجة لكلمة المرور.</p>
-            <p>• البطاقات الرقمية تُرسل إلى بريدك مباشرة بعد الدفع.</p>
-            <p>• إن تأخر طلبك أكثر من 10 دقائق، تواصل مع الدعم وسنعالجه فوراً.</p>
           </div>
         </div>
       </div>
 
-      <section className="container-x py-16">
-        <div className="flex items-end justify-between">
-          <h2 className="font-display text-2xl font-semibold md:text-3xl">قد يعجبك أيضاً</h2>
-          <Link to="/store" className="link-underline text-sm font-semibold text-basalt/70">
-            كل المنتجات ←
-          </Link>
-        </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {related.map((item, index) => (
-            <Reveal key={item.slug} delay={index * 60}>
-              <GameCard game={item} aspect="aspect-[16/11]" />
-            </Reveal>
+      <section className="space-y-4">
+        <h2 className="section-title"><Icon name="spark" size={18} className="text-brand-cyan" /> منتجات مشابهة</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {related.map((item) => (
+            <ProductCard key={item.slug} product={item} />
           ))}
         </div>
       </section>

@@ -1,22 +1,26 @@
-import { CURRENCIES } from './seed.js';
+export const currencies = [
+  { code: 'LYD', label: 'دينار ليبي', symbol: 'د.ل', rate: 4.85 },
+  { code: 'USD', label: 'دولار أمريكي', symbol: '$', rate: 1 },
+  { code: 'SAR', label: 'ريال سعودي', symbol: 'ر.س', rate: 3.75 },
+  { code: 'AED', label: 'درهم إماراتي', symbol: 'د.إ', rate: 3.67 },
+  { code: 'EGP', label: 'جنيه مصري', symbol: 'ج.م', rate: 48.5 },
+];
 
-// Exchange rates come from the Currency entity on the server in the
-// original app; here they are the seed rates from seed.js.
-export function getCurrency(code) {
-  return CURRENCIES.find((c) => c.code === code) || CURRENCIES[0];
-}
+export const getCurrency = (code) =>
+  currencies.find((c) => c.code === code) || currencies[0];
 
-export function getCurrentCurrency() {
-  if (typeof window === 'undefined') return CURRENCIES[0];
-  return getCurrency(localStorage.getItem('solo_currency') || 'USD');
-}
+const formatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
-export function convert(amountUSD, code) {
-  return amountUSD * getCurrency(code).rate;
-}
+export const convert = (usd, code) => {
+  const currency = getCurrency(code);
+  return usd * currency.rate;
+};
 
-export function formatPrice(amountUSD, code) {
-  const currency = getCurrency(code || getCurrentCurrency().code);
-  const value = convert(amountUSD, currency.code);
-  return `${value.toFixed(2)} ${currency.symbol}`;
-}
+export const format = (usd, code) => {
+  const currency = getCurrency(code);
+  const value = formatter.format(convert(usd, code));
+  return currency.code === 'USD' ? `$${value}` : `${value} ${currency.symbol}`;
+};
